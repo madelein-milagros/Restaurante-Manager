@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="(${mesa.idMesa} != null) ? 'Editar Mesa - Sabor Gourmet' : 'Nueva Mesa - Sabor Gourmet'">Formulario Mesa - Sabor Gourmet</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link th:href="@{/css/custom.css}" rel="stylesheet">
+    <style>
+        .form-section {
+            background: linear-gradient(135deg, rgba(44, 85, 48, 0.05), rgba(143, 185, 150, 0.05));
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        .preview-card {
+            border: 2px dashed #dee2e6;
+            border-radius: 10px;
+            padding: 1.5rem;
+            text-align: center;
+            background: rgba(255,255,255,0.7);
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/}">
+            <i class="fas fa-utensils me-2"></i>🍽️ Sabor Gourmet
+        </a>
+        <div class="navbar-nav ms-auto">
+            <a th:href="@{/mesas}" class="btn btn-outline-light btn-sm">
+                <i class="fas fa-arrow-left me-1"></i>Volver a Mesas
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4 fade-in">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="gradient-text">
+                        <i class="fas fa-chair me-3"></i>
+                        <span th:text="(${mesa.idMesa} != null) ? 'Editar Mesa' : 'Nueva Mesa'"></span>
+                    </h1>
+                    <p class="text-muted" th:text="(${mesa.idMesa} != null) ?
+                        'Actualiza la información de la mesa' :
+                        'Completa el formulario para registrar una nueva mesa'"></p>
+                </div>
+                <a th:href="@{/mesas}" class="btn btn-outline-secondary">
+                    <i class="fas fa-times me-2"></i>Cancelar
+                </a>
+            </div>
+
+            <div class="row">
+                <!-- Form Section -->
+                <div class="col-lg-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Información de la Mesa
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/mesas/guardar}" th:object="${mesa}" method="post" id="mesaForm">
+                                <input type="hidden" th:field="*{idMesa}">
+
+                                <div class="row g-3">
+                                    <!-- Número de Mesa -->
+                                    <div class="col-md-6">
+                                        <label for="numero" class="form-label required">
+                                            <i class="fas fa-hashtag me-2"></i>Número de Mesa
+                                        </label>
+                                        <input type="text" th:field="*{numero}"
+                                               class="form-control form-control-custom"
+                                               id="numero"
+                                               placeholder="Ejemplo: M01, M02, etc."
+                                               required
+                                               oninput="updatePreview()">
+                                        <div class="form-text">Identificador único para la mesa</div>
+                                        <div th:if="${#fields.hasErrors('numero')}" class="invalid-feedback d-block">
+                                            <span th:errors="*{numero}"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Capacidad -->
+                                    <div class="col-md-6">
+                                        <label for="capacidad" class="form-label required">
+                                            <i class="fas fa-users me-2"></i>Capacidad
+                                        </label>
+                                        <input type="number" th:field="*{capacidad}"
+                                               class="form-control form-control-custom"
+                                               id="capacidad"
+                                               placeholder="Número de personas"
+                                               min="1"
+                                               max="20"
+                                               required
+                                               oninput="updatePreview()">
+                                        <div class="form-text">Número máximo de personas que pueden sentarse</div>
+                                        <div th:if="${#fields.hasErrors('capacidad')}" class="invalid-feedback d-block">
+                                            <span th:errors="*{capacidad}"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Estado -->
+                                    <div class="col-12">
+                                        <label for="estado" class="form-label required">
+                                            <i class="fas fa-toggle-on me-2"></i>Estado
+                                        </label>
+                                        <select th:field="*{estado}"
+                                                class="form-select form-control-custom"
+                                                id="estado"
+                                                required
+                                                onchange="updatePreview()">
+                                            <option value="">Seleccione un estado</option>
+                                            <option th:each="estado : ${T(com.saborgourmet.restaurant.model.EstadoMesa).values()}"
+                                                    th:value="${estado}"
+                                                    th:text="${estado.name()}">
+                                            </option>
+                                        </select>
+                                        <div class="form-text">Estado inicial de la mesa</div>
+                                        <div th:if="${#fields.hasErrors('estado')}" class="invalid-feedback d-block">
+                                            <span th:errors="*{estado}"></span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Form Actions -->
+                                <div class="row mt-4">
+                                    <div class="col-12">
+                                        <div class="d-flex justify-content-between">
+                                            <a th:href="@{/mesas}" class="btn btn-outline-secondary">
+                                                <i class="fas fa-arrow-left me-2"></i>Cancelar
+                                            </a>
+                                            <button type="submit" class="btn btn-primary">
+                                                <i class="fas fa-save me-2"></i>
+                                                <span th:text="(${mesa.idMesa} != null) ? 'Actualizar Mesa' : 'Guardar Mesa'"></span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Help Card -->
+                    <div class="card mt-4">
+                        <div class="card-header bg-light">
+                            <h6 class="card-title mb-0">
+                                <i class="fas fa-info-circle me-2"></i>Información de Estados
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6><span class="badge bg-success me-2">DISPONIBLE</span></h6>
+                                    <p class="small text-muted mb-3">
+                                        La mesa está lista para ser ocupada por clientes.
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6><span class="badge bg-danger me-2">OCUPADA</span></h6>
+                                    <p class="small text-muted mb-3">
+                                        La mesa está siendo utilizada por clientes.
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6><span class="badge bg-warning me-2">RESERVADA</span></h6>
+                                    <p class="small text-muted mb-3">
+                                        La mesa ha sido reservada para un horario específico.
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6><span class="badge bg-secondary me-2">MANTENIMIENTO</span></h6>
+                                    <p class="small text-muted mb-0">
+                                        La mesa no está disponible por mantenimiento o limpieza.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preview Section -->
+                <div class="col-lg-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-eye me-2"></i>Vista Previa
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="preview-card">
+                                <div class="mb-3">
+                                    <i class="fas fa-chair fa-4x" id="previewIcon"></i>
+                                </div>
+                                <h5 id="previewNumber" class="card-title">Mesa #</h5>
+                                <p class="card-text">
+                                    <span class="badge bg-secondary" id="previewCapacity">0 personas</span>
+                                </p>
+                                <p>
+                                    <span class="badge" id="previewStatus">ESTADO</span>
+                                </p>
+                            </div>
+                            <div class="mt-3 text-center">
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Vista previa de cómo se verá la mesa en el sistema
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Tips -->
+                    <div class="card mt-4">
+                        <div class="card-header bg-light">
+                            <h6 class="card-title mb-0">
+                                <i class="fas fa-lightbulb me-2"></i>Consejos Rápidos
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-unstyled small">
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Usa números consecutivos para mejor organización
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Considera la capacidad según el espacio disponible
+                                </li>
+                                <li class="mb-0">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Actualiza el estado según la disponibilidad real
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-dark text-light mt-5 py-4">
+    <div class="container text-center">
+        <p class="mb-0">&copy; 2024 Sabor Gourmet - Sistema de Gestión de Restaurante</p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/custom.js}"></script>
+<script>
+    function updatePreview() {
+        const numero = document.getElementById('numero').value || '#';
+        const capacidad = document.getElementById('capacidad').value || '0';
+        const estado = document.getElementById('estado').value;
+
+        // Update preview elements
+        document.getElementById('previewNumber').textContent = `Mesa ${numero}`;
+        document.getElementById('previewCapacity').textContent = `${capacidad} personas`;
+
+        // Update status badge
+        const statusElement = document.getElementById('previewStatus');
+        statusElement.textContent = estado || 'ESTADO';
+
+        // Update colors based on status
+        const iconElement = document.getElementById('previewIcon');
+        if (estado === 'DISPONIBLE') {
+            statusElement.className = 'badge bg-success';
+            iconElement.className = 'fas fa-chair fa-4x text-success';
+        } else if (estado === 'OCUPADA') {
+            statusElement.className = 'badge bg-danger';
+            iconElement.className = 'fas fa-chair fa-4x text-danger';
+        } else if (estado === 'RESERVADA') {
+            statusElement.className = 'badge bg-warning';
+            iconElement.className = 'fas fa-chair fa-4x text-warning';
+        } else if (estado === 'MANTENIMIENTO') {
+            statusElement.className = 'badge bg-secondary';
+            iconElement.className = 'fas fa-chair fa-4x text-secondary';
+        } else {
+            statusElement.className = 'badge bg-light text-dark';
+            iconElement.className = 'fas fa-chair fa-4x text-muted';
+        }
+    }
+
+    // Mark required fields
+    document.querySelectorAll('.required').forEach(label => {
+        label.innerHTML += ' <span class="text-danger">*</span>';
+    });
+
+    // Initialize preview
+    document.addEventListener('DOMContentLoaded', function() {
+        updatePreview();
+
+        // Add real-time validation
+        document.getElementById('numero').addEventListener('input', function(e) {
+            if (this.value.length > 10) {
+                this.classList.add('is-invalid');
+            } else {
+                this.classList.remove('is-invalid');
+            }
+        });
+    });
+</script>
+</body>
+</html>

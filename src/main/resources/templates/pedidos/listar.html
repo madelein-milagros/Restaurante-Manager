@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Pedidos - Sabor Gourmet</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link th:href="@{/css/custom.css}" rel="stylesheet">
+    <style>
+        .pedido-card {
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .pedido-pendiente { border-left-color: #ffc107; }
+        .pedido-preparacion { border-left-color: #0dcaf0; }
+        .pedido-servido { border-left-color: #198754; }
+        .pedido-cerrado { border-left-color: #6c757d; }
+        .pedido-cancelado { border-left-color: #dc3545; }
+        .time-badge {
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/}">
+            <i class="fas fa-utensils me-2"></i>🍽️ Sabor Gourmet
+        </a>
+        <div class="navbar-nav ms-auto">
+            <a th:href="@{/}" class="btn btn-outline-light btn-sm">
+                <i class="fas fa-home me-1"></i>Inicio
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4 fade-in">
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="gradient-text">
+                <i class="fas fa-clipboard-list me-3"></i>Gestión de Pedidos
+            </h1>
+            <p class="text-muted">Administra y realiza seguimiento a los pedidos del restaurante</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/pedidos/nuevo}" class="btn btn-primary btn-custom">
+                <i class="fas fa-plus me-2"></i>Nuevo Pedido
+            </a>
+            <a th:href="@{/pedidos/cocina}" class="btn btn-warning btn-custom" sec:authorize="hasAnyRole('COCINERO','ADMIN')">
+                <i class="fas fa-utensils me-2"></i>Vista Cocina
+            </a>
+            <a th:href="@{/}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Volver
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h4 class="card-title" th:text="${#lists.size(pedidos)}">0</h4>
+                    <p class="card-text">Total Pedidos</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h4 class="card-title" th:text="${#lists.size(pedidos.?[estado.name() == 'PENDIENTE'])}">0</h4>
+                    <p class="card-text">Pendientes</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h4 class="card-title" th:text="${#lists.size(pedidos.?[estado.name() == 'EN_PREPARACION'])}">0</h4>
+                    <p class="card-text">En Preparación</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h4 class="card-title" th:text="${#lists.size(pedidos.?[estado.name() == 'SERVIDO'])}">0</h4>
+                    <p class="card-text">Servidos</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">
+                <i class="fas fa-filter me-2"></i>Filtros
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Estado del Pedido</label>
+                    <select class="form-select" id="estadoFilter">
+                        <option value="">Todos los estados</option>
+                        <option value="PENDIENTE">Pendiente</option>
+                        <option value="EN_PREPARACION">En Preparación</option>
+                        <option value="SERVIDO">Servido</option>
+                        <option value="CERRADO">Cerrado</option>
+                        <option value="CANCELADO">Cancelado</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Buscar</label>
+                    <input type="text" class="form-control" id="searchFilter" placeholder="Buscar por mesa, cliente...">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Ordenar por</label>
+                    <select class="form-select" id="sortFilter">
+                        <option value="fecha-desc">Más recientes primero</option>
+                        <option value="fecha-asc">Más antiguos primero</option>
+                        <option value="total-desc">Mayor total primero</option>
+                        <option value="total-asc">Menor total primero</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pedidos Cards View -->
+    <div class="row" id="pedidosGrid">
+        <div th:each="pedido : ${pedidos}" class="col-xl-4 col-lg-6 mb-4">
+            <div class="card pedido-card h-100"
+                 th:classappend="${'pedido-' + pedido.estado.name().toLowerCase()}">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-receipt me-2"></i>
+                        Pedido #<span th:text="${pedido.idPedido}"></span>
+                    </h6>
+                    <span th:class="${'badge ' +
+                        (pedido.estado.name() == 'PENDIENTE' ? 'bg-warning' :
+                         pedido.estado.name() == 'EN_PREPARACION' ? 'bg-info' :
+                         pedido.estado.name() == 'SERVIDO' ? 'bg-success' :
+                         pedido.estado.name() == 'CERRADO' ? 'bg-secondary' : 'bg-danger')}"
+                          th:text="${pedido.estado.name()}">
+                    </span>
+                </div>
+                <div class="card-body">
+                    <!-- Información Básica -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold">
+                                <i class="fas fa-chair me-2"></i>
+                                <span th:if="${pedido.mesa}" th:text="'Mesa ' + ${pedido.mesa.numero}"></span>
+                                <span th:unless="${pedido.mesa}" class="text-muted">-</span>
+                            </span>
+                            <span class="time-badge text-muted"
+                                  th:text="${#temporals.format(pedido.fechaHora, 'HH:mm')}"></span>
+                        </div>
+                        <div class="mb-2">
+                            <i class="fas fa-user me-2 text-muted"></i>
+                            <span th:if="${pedido.cliente}"
+                                  th:text="${pedido.cliente.nombres + ' ' + pedido.cliente.apellidos}"
+                                  class="small"></span>
+                            <span th:unless="${pedido.cliente}" class="text-muted small">Cliente no registrado</span>
+                        </div>
+                    </div>
+
+                    <!-- Detalles Resumidos -->
+                    <div class="mb-3">
+                        <h6 class="border-bottom pb-2 small">
+                            <i class="fas fa-utensils me-2"></i>Detalles:
+                        </h6>
+                        <div th:each="detalle : ${#lists.subList(pedido.detalles, 0, 2)}"
+                             class="d-flex justify-content-between align-items-center small mb-1">
+                            <span th:text="${detalle.cantidad + 'x ' + detalle.nombrePlato}"></span>
+                            <span class="text-muted" th:text="'S/ ' + ${#numbers.formatDecimal(detalle.subtotal, 1, 2)}"></span>
+                        </div>
+                        <div th:if="${#lists.size(pedido.detalles) > 2}" class="text-center mt-1">
+                            <small class="text-muted">
+                                +<span th:text="${#lists.size(pedido.detalles) - 2}"></span> más...
+                            </small>
+                        </div>
+                    </div>
+
+                    <!-- Total -->
+                    <div class="d-flex justify-content-between align-items-center border-top pt-2">
+                        <strong class="text-primary">
+                            Total: S/ <span th:text="${#numbers.formatDecimal(pedido.total, 1, 2)}"></span>
+                        </strong>
+                        <div class="btn-group btn-group-sm">
+                            <a th:href="@{/pedidos/detalles/{id}(id=${pedido.idPedido})}"
+                               class="btn btn-outline-info"
+                               data-bs-toggle="tooltip" title="Ver detalles">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <div class="btn-group">
+                                <button type="button" class="btn btn-outline-warning dropdown-toggle"
+                                        data-bs-toggle="dropdown"
+                                        data-bs-toggle="tooltip" title="Cambiar estado">
+                                    <i class="fas fa-exchange-alt"></i>
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li th:each="estado : ${estados}">
+                                        <a class="dropdown-item"
+                                           th:href="@{/pedidos/cambiar-estado/{id}/{estado}(id=${pedido.idPedido}, estado=${estado})}"
+                                           th:text="${estado}">
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Empty State -->
+    <div th:if="${#lists.isEmpty(pedidos)}" class="text-center py-5">
+        <div class="empty-state">
+            <i class="fas fa-clipboard-list fa-4x text-muted mb-3"></i>
+            <h4 class="text-muted">No hay pedidos activos</h4>
+            <p class="text-muted">No se encontraron pedidos en estado activo.</p>
+            <a th:href="@{/pedidos/nuevo}" class="btn btn-primary mt-3">
+                <i class="fas fa-plus me-2"></i>Crear Primer Pedido
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card mt-4">
+        <div class="card-header bg-light">
+            <h6 class="card-title mb-0">
+                <i class="fas fa-bolt me-2"></i>Acciones Rápidas
+            </h6>
+        </div>
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-auto">
+                    <a th:href="@{/mesas}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-chair me-2"></i>Ver Mesas Disponibles
+                    </a>
+                </div>
+                <div class="col-auto">
+                    <a th:href="@{/clientes}" class="btn btn-outline-success btn-sm">
+                        <i class="fas fa-users me-2"></i>Gestionar Clientes
+                    </a>
+                </div>
+                <div class="col-auto">
+                    <button class="btn btn-outline-info btn-sm" onclick="window.location.reload()">
+                        <i class="fas fa-sync-alt me-2"></i>Actualizar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-dark text-light mt-5 py-4">
+    <div class="container text-center">
+        <p class="mb-0">&copy; 2024 Sabor Gourmet - Sistema de Gestión de Restaurante</p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/custom.js}"></script>
+<script>
+    // Filtros en tiempo real
+    document.getElementById('estadoFilter').addEventListener('change', filterPedidos);
+    document.getElementById('searchFilter').addEventListener('input', filterPedidos);
+    document.getElementById('sortFilter').addEventListener('change', sortPedidos);
+
+    function filterPedidos() {
+        const estadoFilter = document.getElementById('estadoFilter').value.toLowerCase();
+        const searchFilter = document.getElementById('searchFilter').value.toLowerCase();
+
+        document.querySelectorAll('#pedidosGrid .col-xl-4').forEach(card => {
+            const estado = card.querySelector('.badge').textContent.toLowerCase();
+            const text = card.textContent.toLowerCase();
+
+            const estadoMatch = !estadoFilter || estado.includes(estadoFilter);
+            const searchMatch = !searchFilter || text.includes(searchFilter);
+
+            card.style.display = (estadoMatch && searchMatch) ? 'block' : 'none';
+        });
+    }
+
+    function sortPedidos() {
+        const sortBy = document.getElementById('sortFilter').value;
+        // Implementar lógica de ordenamiento según el criterio seleccionado
+        console.log('Ordenar por:', sortBy);
+    }
+
+    // Auto-refresh cada 30 segundos
+    setInterval(() => {
+        const activeFilter = document.getElementById('estadoFilter').value;
+        if (!activeFilter || activeFilter === 'PENDIENTE' || activeFilter === 'EN_PREPARACION') {
+            window.location.reload();
+        }
+    }, 30000);
+</script>
+</body>
+</html>

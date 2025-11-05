@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Mesas - Sabor Gourmet</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link th:href="@{/css/custom.css}" rel="stylesheet">
+    <style>
+        .table-status {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        .status-available { background-color: #28a745; }
+        .status-occupied { background-color: #dc3545; }
+        .status-reserved { background-color: #ffc107; }
+        .status-maintenance { background-color: #6c757d; }
+        .table-card {
+            border-radius: 15px;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .table-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/}">
+            <i class="fas fa-utensils me-2"></i>🍽️ Sabor Gourmet
+        </a>
+        <div class="navbar-nav ms-auto">
+            <a th:href="@{/}" class="btn btn-outline-light btn-sm">
+                <i class="fas fa-home me-1"></i>Inicio
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4 fade-in">
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="gradient-text">
+                <i class="fas fa-chair me-3"></i>Gestión de Mesas
+            </h1>
+            <p class="text-muted">Administra las mesas del restaurante y sus estados en tiempo real</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/mesas/nueva}" class="btn btn-primary btn-custom">
+                <i class="fas fa-plus me-2"></i>Nueva Mesa
+            </a>
+            <a th:href="@{/}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Volver
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h4 class="card-title" th:text="${#lists.size(mesas)}">0</h4>
+                    <p class="card-text">Total Mesas</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h4 class="card-title" th:text="${#lists.size(mesas.?[estado.name() == 'DISPONIBLE'])}">0</h4>
+                    <p class="card-text">Disponibles</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body text-center">
+                    <h4 class="card-title" th:text="${#lists.size(mesas.?[estado.name() == 'OCUPADA'])}">0</h4>
+                    <p class="card-text">Ocupadas</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h4 class="card-title" th:text="${#lists.size(mesas.?[estado.name() == 'RESERVADA'])}">0</h4>
+                    <p class="card-text">Reservadas</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grid View for Tables -->
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">
+                <i class="fas fa-th-large me-2"></i>Vista de Mesas
+            </h5>
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="viewToggle" checked>
+                <label class="form-check-label" for="viewToggle">Vista Cuadrícula</label>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row" id="gridView">
+                <div th:each="mesa : ${mesas}" class="col-xl-3 col-lg-4 col-md-6 mb-4">
+                    <div class="card table-card h-100"
+                         th:classappend="${mesa.estado.name() == 'DISPONIBLE'} ? 'border-success' :
+                                       ${mesa.estado.name() == 'OCUPADA'} ? 'border-danger' :
+                                       ${mesa.estado.name() == 'RESERVADA'} ? 'border-warning' : 'border-secondary'">
+                        <div class="card-body text-center">
+                            <div class="mb-3">
+                                <i class="fas fa-chair fa-3x"
+                                   th:classappend="${mesa.estado.name() == 'DISPONIBLE'} ? 'text-success' :
+                                                 ${mesa.estado.name() == 'OCUPADA'} ? 'text-danger' :
+                                                 ${mesa.estado.name() == 'RESERVADA'} ? 'text-warning' : 'text-secondary'"></i>
+                            </div>
+                            <h5 class="card-title" th:text="'Mesa ' + ${mesa.numero}"></h5>
+                            <p class="card-text">
+                                <span class="badge bg-secondary" th:text="${mesa.capacidad} + ' personas'"></span>
+                            </p>
+                            <p>
+                                <span th:class="${'badge ' +
+                                    (mesa.estado.name() == 'DISPONIBLE' ? 'bg-success' :
+                                     mesa.estado.name() == 'OCUPADA' ? 'bg-danger' :
+                                     mesa.estado.name() == 'RESERVADA' ? 'bg-warning' : 'bg-secondary')}"
+                                      th:text="${mesa.estado.name()}">
+                                </span>
+                            </p>
+                            <div class="btn-group btn-group-sm mt-2">
+                                <a th:href="@{/mesas/ocupar/{id}(id=${mesa.idMesa})}"
+                                   class="btn btn-success"
+                                   th:if="${mesa.estado.name() == 'DISPONIBLE'}"
+                                   data-bs-toggle="tooltip" title="Ocupar mesa">
+                                    <i class="fas fa-utensils"></i>
+                                </a>
+                                <a th:href="@{/mesas/editar/{id}(id=${mesa.idMesa})}"
+                                   class="btn btn-warning"
+                                   data-bs-toggle="tooltip" title="Editar mesa">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <div class="btn-group">
+                                    <button type="button" class="btn btn-info dropdown-toggle"
+                                            data-bs-toggle="dropdown"
+                                            data-bs-toggle="tooltip" title="Cambiar estado">
+                                        <i class="fas fa-exchange-alt"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li th:each="estado : ${estados}">
+                                            <a class="dropdown-item"
+                                               th:href="@{/mesas/cambiar-estado/{id}/{estado}(id=${mesa.idMesa}, estado=${estado})}"
+                                               th:text="${estado}">
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table View (Hidden by Default) -->
+            <div class="table-responsive d-none" id="tableView">
+                <table class="table table-hover table-custom">
+                    <thead class="table-dark">
+                    <tr>
+                        <th width="80">ID</th>
+                        <th>Número</th>
+                        <th>Capacidad</th>
+                        <th>Estado</th>
+                        <th width="250" class="text-center">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="mesa : ${mesas}" class="fade-in">
+                        <td th:text="${mesa.idMesa}" class="fw-bold"></td>
+                        <td>
+                            <span class="badge bg-dark fs-6" th:text="${mesa.numero}"></span>
+                        </td>
+                        <td>
+                            <span class="badge bg-info" th:text="${mesa.capacidad}"></span> personas
+                        </td>
+                        <td>
+                                <span th:class="${'badge ' +
+                                    (mesa.estado.name() == 'DISPONIBLE' ? 'bg-success' :
+                                     mesa.estado.name() == 'OCUPADA' ? 'bg-danger' :
+                                     mesa.estado.name() == 'RESERVADA' ? 'bg-warning' : 'bg-secondary')}"
+                                      th:text="${mesa.estado.name()}">
+                                </span>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a th:href="@{/mesas/ocupar/{id}(id=${mesa.idMesa})}"
+                                   class="btn btn-success"
+                                   th:if="${mesa.estado.name() == 'DISPONIBLE'}"
+                                   data-bs-toggle="tooltip" title="Ocupar mesa">
+                                    <i class="fas fa-utensils"></i>
+                                </a>
+                                <a th:href="@{/mesas/editar/{id}(id=${mesa.idMesa})}"
+                                   class="btn btn-warning"
+                                   data-bs-toggle="tooltip" title="Editar mesa">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-info dropdown-toggle"
+                                            data-bs-toggle="dropdown"
+                                            data-bs-toggle="tooltip" title="Cambiar estado">
+                                        <i class="fas fa-exchange-alt"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li th:each="estado : ${estados}">
+                                            <a class="dropdown-item"
+                                               th:href="@{/mesas/cambiar-estado/{id}/{estado}(id=${mesa.idMesa}, estado=${estado})}"
+                                               th:text="${estado}">
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                                <a th:href="@{/mesas/eliminar/{id}(id=${mesa.idMesa})}"
+                                   class="btn btn-danger"
+                                   data-bs-toggle="tooltip" title="Eliminar mesa"
+                                   data-confirm="¿Está seguro de eliminar esta mesa?">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="card">
+        <div class="card-header">
+            <h6 class="card-title mb-0">
+                <i class="fas fa-info-circle me-2"></i>Leyenda de Estados
+            </h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 text-center">
+                    <span class="badge bg-success me-2">DISPONIBLE</span>
+                    <small class="text-muted">Mesa lista para ser ocupada</small>
+                </div>
+                <div class="col-md-3 text-center">
+                    <span class="badge bg-danger me-2">OCUPADA</span>
+                    <small class="text-muted">Mesa en uso por clientes</small>
+                </div>
+                <div class="col-md-3 text-center">
+                    <span class="badge bg-warning me-2">RESERVADA</span>
+                    <small class="text-muted">Mesa reservada para después</small>
+                </div>
+                <div class="col-md-3 text-center">
+                    <span class="badge bg-secondary me-2">MANTENIMIENTO</span>
+                    <small class="text-muted">Mesa no disponible</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-dark text-light mt-5 py-4">
+    <div class="container text-center">
+        <p class="mb-0">&copy; 2024 Sabor Gourmet - Sistema de Gestión de Restaurante</p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/custom.js}"></script>
+<script>
+    // Toggle between grid and table view
+    document.getElementById('viewToggle').addEventListener('change', function() {
+        const gridView = document.getElementById('gridView');
+        const tableView = document.getElementById('tableView');
+
+        if (this.checked) {
+            gridView.parentElement.classList.remove('d-none');
+            tableView.classList.add('d-none');
+        } else {
+            gridView.parentElement.classList.add('d-none');
+            tableView.classList.remove('d-none');
+        }
+    });
+</script>
+</body>
+</html>

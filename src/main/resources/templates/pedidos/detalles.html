@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalles del Pedido - Sabor Gourmet</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link th:href="@{/css/custom.css}" rel="stylesheet">
+    <style>
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+        .timeline-item {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+        .timeline-marker {
+            position: absolute;
+            left: -2rem;
+            top: 0.25rem;
+            width: 1rem;
+            height: 1rem;
+            border-radius: 50%;
+            background: #6c757d;
+        }
+        .timeline-content {
+            padding-left: 1rem;
+        }
+        .status-card {
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .status-pendiente { border-left-color: #ffc107; }
+        .status-preparacion { border-left-color: #0dcaf0; }
+        .status-servido { border-left-color: #198754; }
+        .status-cerrado { border-left-color: #6c757d; }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/}">
+            <i class="fas fa-utensils me-2"></i>🍽️ Sabor Gourmet
+        </a>
+        <div class="navbar-nav ms-auto">
+            <a th:href="@{/pedidos}" class="btn btn-outline-light btn-sm">
+                <i class="fas fa-arrow-left me-1"></i>Volver a Pedidos
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4 fade-in">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="gradient-text">
+                <i class="fas fa-clipboard-list me-3"></i>Detalles del Pedido
+            </h1>
+            <p class="text-muted">Información completa del pedido #<span th:text="${pedido.idPedido}"></span></p>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <span th:class="${'badge fs-6 ' +
+                (pedido.estado.name() == 'PENDIENTE' ? 'bg-warning' :
+                 pedido.estado.name() == 'EN_PREPARACION' ? 'bg-info' :
+                 pedido.estado.name() == 'SERVIDO' ? 'bg-success' :
+                 pedido.estado.name() == 'CERRADO' ? 'bg-secondary' : 'bg-danger')}"
+                  th:text="${pedido.estado.name()}">
+            </span>
+            <a th:href="@{/pedidos}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Volver
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Información del Pedido -->
+        <div class="col-lg-6">
+            <div class="card mb-4 status-card"
+                 th:classappend="${'status-' + pedido.estado.name().toLowerCase()}">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Información del Pedido
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong><i class="fas fa-hashtag me-2"></i>ID Pedido:</strong></p>
+                            <p><strong><i class="fas fa-chair me-2"></i>Mesa:</strong></p>
+                            <p><strong><i class="fas fa-user me-2"></i>Cliente:</strong></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p th:text="${pedido.idPedido}"></p>
+                            <p>
+                                <span th:if="${pedido.mesa}"
+                                      th:text="'Mesa ' + ${pedido.mesa.numero}"
+                                      class="badge bg-dark"></span>
+                                <span th:unless="${pedido.mesa}" class="text-muted">-</span>
+                            </p>
+                            <p>
+                                <span th:if="${pedido.cliente}"
+                                      th:text="${pedido.cliente.nombres + ' ' + pedido.cliente.apellidos}"></span>
+                                <span th:unless="${pedido.cliente}" class="text-muted">Cliente no registrado</span>
+                            </p>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong><i class="fas fa-clock me-2"></i>Fecha/Hora:</strong></p>
+                            <p th:if="${pedido.observaciones}"><strong><i class="fas fa-sticky-note me-2"></i>Observaciones:</strong></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p th:text="${#temporals.format(pedido.fechaHora, 'dd/MM/yyyy HH:mm')}"></p>
+                            <p th:if="${pedido.observaciones}" th:text="${pedido.observaciones}"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timeline del Pedido -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-history me-2"></i>Historial del Pedido
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-success"></div>
+                            <div class="timeline-content">
+                                <h6>Pedido Creado</h6>
+                                <p class="text-muted mb-0" th:text="${#temporals.format(pedido.fechaHora, 'dd/MM/yyyy HH:mm')}"></p>
+                            </div>
+                        </div>
+                        <div class="timeline-item" th:if="${pedido.estado.name() == 'EN_PREPARACION' || pedido.estado.name() == 'SERVIDO' || pedido.estado.name() == 'CERRADO'}">
+                            <div class="timeline-marker bg-info"></div>
+                            <div class="timeline-content">
+                                <h6>Enviado a Cocina</h6>
+                                <p class="text-muted mb-0">El pedido fue enviado a la cocina para su preparación</p>
+                            </div>
+                        </div>
+                        <div class="timeline-item" th:if="${pedido.estado.name() == 'SERVIDO' || pedido.estado.name() == 'CERRADO'}">
+                            <div class="timeline-marker bg-warning"></div>
+                            <div class="timeline-content">
+                                <h6>Servido al Cliente</h6>
+                                <p class="text-muted mb-0">El pedido fue servido al cliente en la mesa</p>
+                            </div>
+                        </div>
+                        <div class="timeline-item" th:if="${pedido.estado.name() == 'CERRADO'}">
+                            <div class="timeline-marker bg-secondary"></div>
+                            <div class="timeline-content">
+                                <h6>Pedido Cerrado</h6>
+                                <p class="text-muted mb-0">El pedido ha sido finalizado y cerrado</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Acciones y Detalles -->
+        <div class="col-lg-6">
+            <!-- Acciones -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-bolt me-2"></i>Acciones del Pedido
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a th:href="@{/pedidos/cambiar-estado/{id}/EN_PREPARACION(id=${pedido.idPedido})}"
+                           class="btn btn-info"
+                           th:if="${pedido.estado.name() == 'PENDIENTE'}">
+                            <i class="fas fa-utensils me-2"></i>Enviar a Cocina
+                        </a>
+
+                        <a th:href="@{/pedidos/cambiar-estado/{id}/SERVIDO(id=${pedido.idPedido})}"
+                           class="btn btn-success"
+                           th:if="${pedido.estado.name() == 'EN_PREPARACION'}">
+                            <i class="fas fa-check me-2"></i>Marcar como Servido
+                        </a>
+
+                        <a th:href="@{/pedidos/cambiar-estado/{id}/CERRADO(id=${pedido.idPedido})}"
+                           class="btn btn-secondary"
+                           th:if="${pedido.estado.name() == 'SERVIDO'}">
+                            <i class="fas fa-times me-2"></i>Cerrar Pedido
+                        </a>
+
+                        <a th:href="@{/pedidos/cambiar-estado/{id}/CANCELADO(id=${pedido.idPedido})}"
+                           class="btn btn-danger"
+                           th:if="${pedido.estado.name() != 'CERRADO' && pedido.estado.name() != 'CANCELADO'}">
+                            <i class="fas fa-ban me-2"></i>Cancelar Pedido
+                        </a>
+
+                        <a th:href="@{/pedidos/nuevo/mesa/{id}(id=${pedido.mesa.idMesa})}"
+                           class="btn btn-outline-primary"
+                           th:if="${pedido.mesa != null}">
+                            <i class="fas fa-plus me-2"></i>Nuevo Pedido en esta Mesa
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resumen de Totales -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-calculator me-2"></i>Resumen de Totales
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>Subtotal:</span>
+                        <span class="fw-bold" th:text="'S/ ' + ${#numbers.formatDecimal(pedido.total, 1, 2)}"></span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>IGV (18%):</span>
+                        <span class="fw-bold" th:text="'S/ ' + ${#numbers.formatDecimal(pedido.total * 0.18, 1, 2)}"></span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <strong class="fs-5">Total:</strong>
+                        <strong class="fs-5 text-primary" th:text="'S/ ' + ${#numbers.formatDecimal(pedido.total * 1.18, 1, 2)}"></strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detalles del Pedido -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">
+                <i class="fas fa-list me-2"></i>Detalles del Pedido
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-custom">
+                    <thead class="table-dark">
+                    <tr>
+                        <th>Producto</th>
+                        <th class="text-center">Precio Unitario</th>
+                        <th class="text-center">Cantidad</th>
+                        <th class="text-center">Subtotal</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="detalle : ${pedido.detalles}">
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-utensils text-muted me-3"></i>
+                                <span th:text="${detalle.nombrePlato}"></span>
+                            </div>
+                        </td>
+                        <td class="text-center" th:text="'S/ ' + ${#numbers.formatDecimal(detalle.precioUnitario, 1, 2)}"></td>
+                        <td class="text-center">
+                            <span class="badge bg-primary" th:text="${detalle.cantidad}"></span>
+                        </td>
+                        <td class="text-center" th:text="'S/ ' + ${#numbers.formatDecimal(detalle.subtotal, 1, 2)}"></td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr class="table-primary">
+                        <td colspan="3" class="text-end"><strong>Subtotal:</strong></td>
+                        <td class="text-center">
+                            <strong th:text="'S/ ' + ${#numbers.formatDecimal(pedido.total, 1, 2)}"></strong>
+                        </td>
+                    </tr>
+                    <tr class="table-info">
+                        <td colspan="3" class="text-end"><strong>IGV (18%):</strong></td>
+                        <td class="text-center">
+                            <strong th:text="'S/ ' + ${#numbers.formatDecimal(pedido.total * 0.18, 1, 2)}"></strong>
+                        </td>
+                    </tr>
+                    <tr class="table-success">
+                        <td colspan="3" class="text-end"><strong>Total General:</strong></td>
+                        <td class="text-center">
+                            <strong class="fs-5" th:text="'S/ ' + ${#numbers.formatDecimal(pedido.total * 1.18, 1, 2)}"></strong>
+                        </td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions Footer -->
+    <div class="card mt-4">
+        <div class="card-body text-center">
+            <div class="btn-group" role="group">
+                <a th:href="@{/pedidos}" class="btn btn-outline-secondary">
+                    <i class="fas fa-list me-2"></i>Ver Todos los Pedidos
+                </a>
+                <a th:href="@{/pedidos/nuevo}" class="btn btn-outline-primary">
+                    <i class="fas fa-plus me-2"></i>Nuevo Pedido
+                </a>
+                <a th:href="@{/mesas}" class="btn btn-outline-success">
+                    <i class="fas fa-chair me-2"></i>Gestionar Mesas
+                </a>
+                <button class="btn btn-outline-info" onclick="window.print()">
+                    <i class="fas fa-print me-2"></i>Imprimir
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-dark text-light mt-5 py-4">
+    <div class="container text-center">
+        <p class="mb-0">&copy; 2024 Sabor Gourmet - Sistema de Gestión de Restaurante</p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/custom.js}"></script>
+</body>
+</html>

@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuevo Pedido - Sabor Gourmet</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link th:href="@{/css/custom.css}" rel="stylesheet">
+    <style>
+        .plato-card {
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+            background: rgba(255,255,255,0.9);
+        }
+        .plato-card:hover {
+            border-color: var(--accent-color);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .plato-card.selected {
+            border-color: var(--primary-color);
+            background: rgba(44, 85, 48, 0.05);
+        }
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .quantity-btn {
+            width: 35px;
+            height: 35px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .quantity-btn:hover {
+            background: #f8f9fa;
+            border-color: var(--accent-color);
+        }
+        .quantity-input {
+            width: 60px;
+            text-align: center;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 0.375rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/}">
+            <i class="fas fa-utensils me-2"></i>🍽️ Sabor Gourmet
+        </a>
+        <div class="navbar-nav ms-auto">
+            <a th:href="@{/pedidos}" class="btn btn-outline-light btn-sm">
+                <i class="fas fa-arrow-left me-1"></i>Volver a Pedidos
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4 fade-in">
+    <div class="row">
+        <div class="col-12">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="gradient-text">
+                        <i class="fas fa-plus-circle me-3"></i>Nuevo Pedido
+                    </h1>
+                    <p class="text-muted">Registra un nuevo pedido para el restaurante</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <span class="badge bg-primary fs-6" id="itemCount">0 items</span>
+                    <a th:href="@{/pedidos}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-2"></i>Cancelar
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mostrar errores -->
+    <div th:if="${error}" class="alert alert-danger alert-custom" role="alert">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <span th:text="${error}"></span>
+    </div>
+
+    <form th:action="@{/pedidos/guardar}" th:object="${pedidoForm}" method="post" id="pedidoForm">
+        <!-- Campo oculto para el token CSRF -->
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+        <div class="row">
+            <!-- Información Básica -->
+            <div class="col-lg-4">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Información del Pedido
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Selección de Mesa -->
+                        <div class="mb-3">
+                            <label for="idMesa" class="form-label required">
+                                <i class="fas fa-chair me-2"></i>Mesa
+                            </label>
+                            <select th:field="*{idMesa}" class="form-select form-control-custom" required>
+                                <option value="">-- Seleccionar Mesa --</option>
+                                <option th:each="mesa : ${mesasDisponibles}"
+                                        th:value="${mesa.idMesa}"
+                                        th:text="${'Mesa ' + mesa.numero + ' (Cap: ' + mesa.capacidad + ')'}">
+                                </option>
+                            </select>
+                            <div class="form-text">
+                                <span th:text="${#lists.size(mesasDisponibles)}"></span> mesas disponibles
+                            </div>
+                        </div>
+
+                        <!-- Selección de Cliente -->
+                        <div class="mb-3">
+                            <label for="idCliente" class="form-label">
+                                <i class="fas fa-user me-2"></i>Cliente (Opcional)
+                            </label>
+                            <select th:field="*{idCliente}" class="form-select form-control-custom">
+                                <option value="">-- Seleccionar Cliente --</option>
+                                <option th:each="cliente : ${clientes}"
+                                        th:value="${cliente.idCliente}"
+                                        th:text="${cliente.nombres + ' ' + cliente.apellidos + ' - ' + cliente.dni}">
+                                </option>
+                            </select>
+                            <div class="form-text">
+                                <span th:text="${#lists.size(clientes)}"></span> clientes registrados
+                            </div>
+                        </div>
+
+                        <!-- Observaciones -->
+                        <div class="mb-3">
+                            <label for="observaciones" class="form-label">
+                                <i class="fas fa-sticky-note me-2"></i>Observaciones
+                            </label>
+                            <textarea th:field="*{observaciones}"
+                                      class="form-control form-control-custom"
+                                      rows="3"
+                                      placeholder="Observaciones especiales para el pedido..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resumen del Pedido -->
+                <div class="card sticky-top" style="top: 20px;">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-receipt me-2"></i>Resumen del Pedido
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="resumenPedido" class="mb-3">
+                            <p class="text-muted text-center small">Agrega platos al pedido</p>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span>Subtotal:</span>
+                            <span id="subtotal" class="fw-bold">S/ 0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span>IGV (18%):</span>
+                            <span id="igv" class="fw-bold">S/ 0.00</span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong class="fs-5">Total:</strong>
+                            <strong class="fs-5 text-primary" id="totalPedido">S/ 0.00</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selección de Platos -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-utensils me-2"></i>Selección de Platos
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Platos Principales -->
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-utensil-spoon me-2"></i>Platos Principales
+                        </h6>
+
+                        <!-- Plato 1 - Lomo Saltado -->
+                        <div class="plato-card">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="mb-0">Lomo Saltado</h6>
+                                <span class="badge bg-success">S/ 25.00</span>
+                            </div>
+                            <p class="small text-muted mb-3">Clásico lomo saltado con arroz y papas fritas</p>
+                            <div class="quantity-controls">
+                                <button type="button" class="quantity-btn minus" data-plato="lomoSaltado">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <input type="number" class="quantity-input"
+                                       id="cantidadLomoSaltado"
+                                       name="detalles[0].cantidad"
+                                       value="0" min="0"
+                                       data-plato="lomoSaltado"
+                                       data-precio="25.00"
+                                       data-nombre="Lomo Saltado">
+                                <button type="button" class="quantity-btn plus" data-plato="lomoSaltado">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                                <input type="hidden" name="detalles[0].nombrePlato" value="Lomo Saltado">
+                                <input type="hidden" name="detalles[0].precioUnitario" value="25.00">
+                            </div>
+                        </div>
+
+                        <!-- Plato 2 - Ceviche -->
+                        <div class="plato-card">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="mb-0">Ceviche</h6>
+                                <span class="badge bg-success">S/ 22.00</span>
+                            </div>
+                            <p class="small text-muted mb-3">Ceviche de pescado con cebolla y camote</p>
+                            <div class="quantity-controls">
+                                <button type="button" class="quantity-btn minus" data-plato="ceviche">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <input type="number" class="quantity-input"
+                                       id="cantidadCeviche"
+                                       name="detalles[1].cantidad"
+                                       value="0" min="0"
+                                       data-plato="ceviche"
+                                       data-precio="22.00"
+                                       data-nombre="Ceviche">
+                                <button type="button" class="quantity-btn plus" data-plato="ceviche">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                                <input type="hidden" name="detalles[1].nombrePlato" value="Ceviche">
+                                <input type="hidden" name="detalles[1].precioUnitario" value="22.00">
+                            </div>
+                        </div>
+
+                        <!-- Plato 3 - Pollo a la Brasa -->
+                        <div class="plato-card">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="mb-0">Pollo a la Brasa</h6>
+                                <span class="badge bg-success">S/ 35.00</span>
+                            </div>
+                            <p class="small text-muted mb-3">Pollo entero a la brasa con papas y ensalada</p>
+                            <div class="quantity-controls">
+                                <button type="button" class="quantity-btn minus" data-plato="polloBrasa">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <input type="number" class="quantity-input"
+                                       id="cantidadPolloBrasa"
+                                       name="detalles[2].cantidad"
+                                       value="0" min="0"
+                                       data-plato="polloBrasa"
+                                       data-precio="35.00"
+                                       data-nombre="Pollo a la Brasa">
+                                <button type="button" class="quantity-btn plus" data-plato="polloBrasa">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                                <input type="hidden" name="detalles[2].nombrePlato" value="Pollo a la Brasa">
+                                <input type="hidden" name="detalles[2].precioUnitario" value="35.00">
+                            </div>
+                        </div>
+
+                        <!-- Bebidas -->
+                        <h6 class="border-bottom pb-2 mb-3 mt-4">
+                            <i class="fas fa-glass-cheers me-2"></i>Bebidas
+                        </h6>
+
+                        <!-- Bebida 1 - Inca Kola -->
+                        <div class="plato-card">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="mb-0">Inca Kola 500ml</h6>
+                                <span class="badge bg-success">S/ 5.00</span>
+                            </div>
+                            <p class="small text-muted mb-3">Refresco Inca Kola personal 500ml</p>
+                            <div class="quantity-controls">
+                                <button type="button" class="quantity-btn minus" data-plato="incaKola">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <input type="number" class="quantity-input"
+                                       id="cantidadIncaKola"
+                                       name="detalles[3].cantidad"
+                                       value="0" min="0"
+                                       data-plato="incaKola"
+                                       data-precio="5.00"
+                                       data-nombre="Inca Kola 500ml">
+                                <button type="button" class="quantity-btn plus" data-plato="incaKola">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                                <input type="hidden" name="detalles[3].nombrePlato" value="Inca Kola 500ml">
+                                <input type="hidden" name="detalles[3].precioUnitario" value="5.00">
+                            </div>
+                        </div>
+
+                        <!-- Bebida 2 - Agua Mineral -->
+                        <div class="plato-card">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="mb-0">Agua Mineral 500ml</h6>
+                                <span class="badge bg-success">S/ 3.00</span>
+                            </div>
+                            <p class="small text-muted mb-3">Agua mineral sin gas 500ml</p>
+                            <div class="quantity-controls">
+                                <button type="button" class="quantity-btn minus" data-plato="aguaMineral">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <input type="number" class="quantity-input"
+                                       id="cantidadAguaMineral"
+                                       name="detalles[4].cantidad"
+                                       value="0" min="0"
+                                       data-plato="aguaMineral"
+                                       data-precio="3.00"
+                                       data-nombre="Agua Mineral 500ml">
+                                <button type="button" class="quantity-btn plus" data-plato="aguaMineral">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                                <input type="hidden" name="detalles[4].nombrePlato" value="Agua Mineral 500ml">
+                                <input type="hidden" name="detalles[4].precioUnitario" value="3.00">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="text-muted" id="summaryText">No hay items en el pedido</span>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a th:href="@{/pedidos}" class="btn btn-outline-secondary btn-lg">
+                                    <i class="fas fa-arrow-left me-2"></i>Cancelar
+                                </a>
+                                <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                                    <i class="fas fa-save me-2"></i>Guardar Pedido
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<footer class="bg-dark text-light mt-5 py-4">
+    <div class="container text-center">
+        <p class="mb-0">&copy; 2024 Sabor Gourmet - Sistema de Gestión de Restaurante</p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/custom.js}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Controles de cantidad
+        document.querySelectorAll('.quantity-btn.plus').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const plato = this.getAttribute('data-plato');
+                const input = document.getElementById(`cantidad${capitalizeFirst(plato)}`);
+                input.value = parseInt(input.value) + 1;
+                updateResumen();
+                updateCardState(input);
+            });
+        });
+
+        document.querySelectorAll('.quantity-btn.minus').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const plato = this.getAttribute('data-plato');
+                const input = document.getElementById(`cantidad${capitalizeFirst(plato)}`);
+                if (parseInt(input.value) > 0) {
+                    input.value = parseInt(input.value) - 1;
+                    updateResumen();
+                    updateCardState(input);
+                }
+            });
+        });
+
+        document.querySelectorAll('.quantity-input').forEach(input => {
+            input.addEventListener('change', function() {
+                updateResumen();
+                updateCardState(this);
+            });
+
+            input.addEventListener('input', function() {
+                updateResumen();
+                updateCardState(this);
+            });
+        });
+
+        function capitalizeFirst(string) {
+            return string.charAt(0).toUpperCase() + string.slice(1);
+        }
+
+        function updateCardState(input) {
+            const card = input.closest('.plato-card');
+            const quantity = parseInt(input.value) || 0;
+
+            if (quantity > 0) {
+                card.classList.add('selected');
+            } else {
+                card.classList.remove('selected');
+            }
+        }
+
+        function updateResumen() {
+            let subtotal = 0;
+            let itemCount = 0;
+            const resumenContainer = document.getElementById('resumenPedido');
+            resumenContainer.innerHTML = '';
+
+            document.querySelectorAll('.quantity-input').forEach(input => {
+                const cantidad = parseInt(input.value) || 0;
+                if (cantidad > 0) {
+                    itemCount++;
+                    const plato = input.getAttribute('data-nombre');
+                    const precio = parseFloat(input.getAttribute('data-precio'));
+                    const itemSubtotal = cantidad * precio;
+                    subtotal += itemSubtotal;
+
+                    const item = document.createElement('div');
+                    item.className = 'd-flex justify-content-between align-items-center mb-2 small';
+                    item.innerHTML = `
+                        <span>${cantidad}x ${plato}</span>
+                        <span>S/ ${itemSubtotal.toFixed(2)}</span>
+                    `;
+                    resumenContainer.appendChild(item);
+                }
+            });
+
+            const igv = subtotal * 0.18;
+            const total = subtotal + igv;
+
+            // Update counters and totals
+            document.getElementById('itemCount').textContent = `${itemCount} items`;
+            document.getElementById('subtotal').textContent = `S/ ${subtotal.toFixed(2)}`;
+            document.getElementById('igv').textContent = `S/ ${igv.toFixed(2)}`;
+            document.getElementById('totalPedido').textContent = `S/ ${total.toFixed(2)}`;
+
+            // Update summary text
+            const summaryText = document.getElementById('summaryText');
+            if (itemCount === 0) {
+                resumenContainer.innerHTML = '<p class="text-muted text-center small">Agrega platos al pedido</p>';
+                summaryText.textContent = 'No hay items en el pedido';
+            } else {
+                summaryText.textContent = `${itemCount} items - Total: S/ ${total.toFixed(2)}`;
+            }
+        }
+
+        // Validación del formulario
+        document.getElementById('pedidoForm').addEventListener('submit', function(e) {
+            const mesa = document.querySelector('[name="idMesa"]').value;
+            const total = parseFloat(document.getElementById('totalPedido').textContent.replace('S/', '')) || 0;
+
+            if (!mesa) {
+                e.preventDefault();
+                showAlert('Por favor, selecciona una mesa para el pedido.', 'warning');
+                document.querySelector('[name="idMesa"]').focus();
+                return;
+            }
+
+            if (total === 0) {
+                e.preventDefault();
+                showAlert('Por favor, agrega al menos un plato al pedido.', 'warning');
+                return;
+            }
+
+            // Mostrar loading
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Guardando...';
+        });
+
+        function showAlert(message, type) {
+            // Remover alertas existentes
+            document.querySelectorAll('.alert').forEach(alert => alert.remove());
+
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type} alert-dismissible fade show`;
+            alert.innerHTML = `
+                <i class="fas fa-${type === 'warning' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.querySelector('.container').insertBefore(alert, document.querySelector('.container').firstChild);
+        }
+
+        // Mark required fields
+        document.querySelectorAll('.required').forEach(label => {
+            label.innerHTML += ' <span class="text-danger">*</span>';
+        });
+
+        // Initialize
+        updateResumen();
+    });
+</script>
+</body>
+</html>
